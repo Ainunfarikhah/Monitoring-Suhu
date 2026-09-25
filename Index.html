@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Monitoring ESP32</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #eef2f3, #dfe9f3);
+            min-height: 100vh;
+            padding: 30px;
+            color: #222;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        /* HEADER */
+        .header {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 16px;
+        }
+
+        /* STATUS */
+        .status-box {
+            background: white;
+            border-radius: 15px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 5px 18px rgba(0,0,0,0.07);
+        }
+
+        .status-title {
+            font-weight: bold;
+        }
+
+        #status {
+            font-weight: bold;
+        }
+
+        /* SENSOR */
+        .sensor-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+        }
+
+        .icon {
+            font-size: 50px;
+            margin-bottom: 15px;
+        }
+
+        .card h2 {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .value {
+            font-size: 42px;
+            font-weight: bold;
+        }
+
+        .unit {
+            font-size: 20px;
+            color: #777;
+        }
+
+        /* INFO */
+        .info {
+            background: white;
+            margin-top: 20px;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+        }
+
+        .info h2 {
+            margin-bottom: 20px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .label {
+            color: #666;
+        }
+
+        .data {
+            font-weight: bold;
+        }
+
+        /* FOOTER */
+        footer {
+            text-align: center;
+            margin-top: 25px;
+            color: #777;
+            font-size: 14px;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 600px) {
+
+            body {
+                padding: 15px;
+            }
+
+            .sensor-container {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 25px;
+            }
+
+            .value {
+                font-size: 36px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+    <div class="header">
+
+        <h1>🌡️ Monitoring ESP32</h1>
+
+        <p>
+            Monitoring Suhu dan Kelembapan DHT11
+        </p>
+
+    </div>
+
+
+    <!-- STATUS -->
+    <div class="status-box">
+
+        <span class="status-title">
+            Status Sistem
+        </span>
+
+        <span id="status">
+            🟡 MENGHUBUNGKAN...
+        </span>
+
+    </div>
+
+
+    <!-- SENSOR -->
+    <div class="sensor-container">
+
+        <!-- SUHU -->
+        <div class="card">
+
+            <div class="icon">
+                🌡️
+            </div>
+
+            <h2>
+                SUHU
+            </h2>
+
+            <div>
+                <span
+                    class="value"
+                    id="suhu">
+                    --
+                </span>
+
+                <span class="unit">
+                    °C
+                </span>
+            </div>
+
+        </div>
+
+
+        <!-- KELEMBAPAN -->
+        <div class="card">
+
+            <div class="icon">
+                💧
+            </div>
+
+            <h2>
+                KELEMBAPAN
+            </h2>
+
+            <div>
+
+                <span
+                    class="value"
+                    id="kelembapan">
+                    --
+                </span>
+
+                <span class="unit">
+                    %
+                </span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- INFORMASI -->
+    <div class="info">
+
+        <h2>
+            📊 Informasi Sensor
+        </h2>
+
+        <div class="info-row">
+
+            <span class="label">
+                Device
+            </span>
+
+            <span
+                class="data"
+                id="device">
+                --
+            </span>
+
+        </div>
+
+
+        <div class="info-row">
+
+            <span class="label">
+                Pembacaan Terakhir
+            </span>
+
+            <span
+                class="data"
+                id="waktu">
+                --
+            </span>
+
+        </div>
+
+    </div>
+
+
+    <footer>
+        ESP32 + DHT11 + Google Sheets
+    </footer>
+
+</div>
+
+
+<script>
+
+    // =====================================================
+    // URL GOOGLE APPS SCRIPT
+    // =====================================================
+
+    const URL_APPS_SCRIPT =
+    "https://script.google.com/macros/s/AKfycbyn-Mn5ctp_LM0cPok19A3QDYvlj0aUa-CFfzYYJqeu34U-Kwp9VlbqwrJTfFMmH2ZZ/exec";
+
+
+    // =====================================================
+    // MENGAMBIL DATA
+    // =====================================================
+
+    function ambilData() {
+
+        fetch(URL_APPS_SCRIPT)
+
+            .then(response => {
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "HTTP Error: " + response.status
+                    );
+
+                }
+
+                return response.json();
+
+            })
+
+            .then(data => {
+
+                console.log(
+                    "Data dari Apps Script:",
+                    data
+                );
+
+
+                // =========================================
+                // CEK DATA
+                // =========================================
+
+                if (
+                    Array.isArray(data) &&
+                    data.length > 0
+                ) {
+
+                    // Ambil data paling terakhir
+                    const terbaru =
+                        data[data.length - 1];
+
+
+                    console.log(
+                        "Data terbaru:",
+                        terbaru
+                    );
+
+
+                    // =====================================
+                    // SUHU
+                    // =====================================
+
+                    document.getElementById("suhu")
+                        .innerText =
+                        Number(terbaru.suhu)
+                        .toFixed(1);
+
+
+                    // =====================================
+                    // KELEMBAPAN
+                    // =====================================
+
+                    document.getElementById("kelembapan")
+                        .innerText =
+                        Number(terbaru.kelembapan)
+                        .toFixed(1);
+
+
+                    // =====================================
+                    // DEVICE
+                    // =====================================
+
+                    document.getElementById("device")
+                        .innerText =
+                        terbaru.device || "ESP32";
+
+
+                    // =====================================
+                    // WAKTU
+                    // =====================================
+
+                    document.getElementById("waktu")
+                        .innerText =
+                        formatWaktu(terbaru.waktu);
+
+
+                    // =====================================
+                    // STATUS
+                    // =====================================
+
+                    document.getElementById("status")
+                        .innerText =
+                        "🟢 ONLINE";
+
+                }
+
+                else {
+
+                    document.getElementById("status")
+                        .innerText =
+                        "🟡 BELUM ADA DATA";
+
+                }
+
+            })
+
+            .catch(error => {
+
+                console.error(
+                    "Gagal mengambil data:",
+                    error
+                );
+
+
+                document.getElementById("status")
+                    .innerText =
+                    "🔴 GAGAL TERHUBUNG";
+
+            });
+
+    }
+
+
+    // =====================================================
+    // FORMAT WAKTU
+    // =====================================================
+
+    function formatWaktu(waktu) {
+
+        if (!waktu) {
+
+            return "--";
+
+        }
+
+
+        const tanggal =
+            new Date(waktu);
+
+
+        return tanggal.toLocaleString(
+            "id-ID",
+            {
+                timeZone: "Asia/Jakarta",
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            }
+        );
+
+    }
+
+
+    // =====================================================
+    // JALANKAN SAAT HALAMAN DIBUKA
+    // =====================================================
+
+    ambilData();
+
+
+    // =====================================================
+    // UPDATE OTOMATIS SETIAP 5 DETIK
+    // =====================================================
+
+    setInterval(
+        ambilData,
+        5000
+    );
+
+</script>
+
+</body>
+</html>
